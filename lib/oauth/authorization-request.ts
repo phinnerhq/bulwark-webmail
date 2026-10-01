@@ -32,6 +32,7 @@ export function authorizationRequest(endpoint: string, request: {
  */
 export function addSignInPrompt(url: URL, prompt: { loginHint?: string | null; addAccount: boolean; freshLogin: boolean }): void {
   if (prompt.loginHint) url.searchParams.set('login_hint', prompt.loginHint);
-  if (prompt.addAccount) url.searchParams.set('prompt', 'select_account');
+  // Keycloak ignores select_account and then reuses the first account's session.
+  if (prompt.addAccount) url.searchParams.set('prompt', 'login');
   if (prompt.freshLogin) url.searchParams.set('prompt', 'login');
 }

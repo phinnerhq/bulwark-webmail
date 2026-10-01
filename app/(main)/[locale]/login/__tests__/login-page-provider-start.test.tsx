@@ -168,7 +168,7 @@ describe('OAuth with the configured provider', () => {
     render(<LoginPage />);
     fireEvent.click(await ssoButton());
     const pairs = await leftFor();
-    expect(pairs.filter(([name]) => name === 'prompt')).toEqual([['prompt', 'select_account']]);
+    expect(pairs.filter(([name]) => name === 'prompt')).toEqual([['prompt', 'login']]);
     expect(pairs.some(([name]) => name === 'login_hint' || name === 'resource')).toBe(false);
     expect(sessionStorage.getItem('oauth_add_account_mode')).toBe('true');
   }, 30_000);
