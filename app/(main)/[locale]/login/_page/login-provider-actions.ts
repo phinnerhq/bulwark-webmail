@@ -3,7 +3,8 @@
 import { liteDiscoverOAuth, getLiteOAuthRedirectUri, saveLiteOAuthFlow, LITE_OAUTH_AVAILABLE } from "@/lib/auth/lite-oauth";
 import { newPkceFlow, authorizationRequest, addSignInPrompt } from "@/lib/oauth/authorization-request";
 import { getLiteClientId } from "@/lib/auth/lite-tokens";
-import { parkClientOAuthFlow, parkSignInTarget } from "@/lib/auth/parked-sign-in";
+import { clearProviderLeft, markProviderLeft, parkClientOAuthFlow, parkSignInTarget, readProviderLeft } from "@/lib/auth/parked-sign-in";
+import { providerSignOutBeforeAddingAccount } from "@/stores/auth/slot-credentials";
 import { useAccountStore } from "@/stores/account-store";
 import { freshLoginRequired } from "@/lib/app-lock/sign-out";
 import { type PublicJmapServerEntry } from "@/lib/admin/jmap-servers";
@@ -118,6 +119,18 @@ export function createLoginProviderActions(page: LoginPage) {
       return;
     }
     setOauthLoading(true);
+
+    // The provider's session for the account already signed in would refuse a
+    // different person, so it ends first and the sign-in resumes on return.
+    if (isAddAccountMode && !readProviderLeft()) {
+      const providerSignOut = await providerSignOutBeforeAddingAccount(window.location.href);
+      if (providerSignOut) {
+        markProviderLeft();
+        window.location.href = providerSignOut;
+        return;
+      }
+    }
+    clearProviderLeft();
 
     const { verifier, challenge, state } = await newPkceFlow();
     const prefix = getPathPrefix(params.locale as string);

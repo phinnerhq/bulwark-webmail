@@ -18,6 +18,7 @@ const MOBILE_REDIRECT_URI_KEY = 'mobile_redirect_uri';
 const MOBILE_STATE_KEY = 'mobile_state';
 const SESSION_EXPIRED_KEY = 'session_expired';
 const EXPIRED_DRAFTS_UNSAVED_KEY = 'session_expired_drafts_unsaved';
+const PROVIDER_LEFT_KEY = 'add_account_provider_left';
 const PAIR_REAUTH_RESUME_KEY = 'pair_reauth_resume';
 const PAIR_REAUTH_DONE_KEY = 'pair_reauth_done';
 /**
@@ -176,6 +177,29 @@ export function takeRedirectAfterLogin(fallback: string): string {
     }
   } catch { /* sessionStorage may be unavailable */ }
   return fallback;
+}
+
+/** The browser visits the provider to end its session before adding an account. */
+export function markProviderLeft(): void {
+  try {
+    sessionStorage.setItem(PROVIDER_LEFT_KEY, '1');
+  } catch { /* sessionStorage unavailable */ }
+}
+
+/** Back from that visit: the sign-in it was for carries on. */
+export function readProviderLeft(): boolean {
+  try {
+    return sessionStorage.getItem(PROVIDER_LEFT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function clearProviderLeft(): void {
+  if (!readProviderLeft()) return;
+  try {
+    sessionStorage.removeItem(PROVIDER_LEFT_KEY);
+  } catch { /* sessionStorage unavailable */ }
 }
 
 /** Only while the desktop app's browser sign-in redeems its code. */

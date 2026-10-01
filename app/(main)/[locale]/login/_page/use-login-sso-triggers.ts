@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { LITE_OAUTH_AVAILABLE } from "@/lib/auth/lite-oauth";
 import { claimAutoSsoAttempt, consumeSignedOut } from "@/lib/auto-sso-guards";
+import { readProviderLeft } from "@/lib/auth/parked-sign-in";
 import type { LoginTarget } from "./use-login-target";
 import type { LoginConfig } from "./use-login-config";
 import type { LoginServerState } from "./use-login-server-state";
@@ -63,6 +64,14 @@ export function useLoginSsoTriggers(page: LoginTarget & LoginConfig & LoginServe
     liteHintSsoTriggered.current = true;
     if (!claimAutoSsoAttempt()) return;
     void startLiteOAuthRef.current(probeTarget);
+  });
+
+  // Back from ending the provider session: carry on with the sign-in it was for.
+  const resumeAddAccount = useRef(isAddAccountMode && typeof window !== "undefined" && readProviderLeft());
+  useEffect(() => {
+    if (!resumeAddAccount.current || !oauthMetadata || !handleOAuthLoginRef.current) return;
+    resumeAddAccount.current = false;
+    void handleOAuthLoginRef.current();
   });
   return { ssoForAccount, setSsoForAccount, handleOAuthLoginRef, ssoRequested, ssoRequestTriggered, startLiteOAuthRef, liteHintSsoTriggered };
 }
