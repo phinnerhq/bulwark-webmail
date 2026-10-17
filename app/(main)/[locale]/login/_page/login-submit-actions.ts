@@ -142,7 +142,10 @@ export function createLoginSubmitActions(page: LoginPage & LoginSuggestionAction
       // (a SESSION_SECRET is configured). Prevents a broken cookie write
       // when the remember-me feature is disabled server-side.
       persistSession,
-      ...(reauthenticateAccount ? [reauthenticateAccount.id] as const : [])
+      // The picked entry goes last: several JMAP_SERVERS entries may share one URL.
+      ...(selectedServer?.id
+        ? [reauthenticateAccount?.id, selectedServer.id] as const
+        : reauthenticateAccount ? [reauthenticateAccount.id] as const : []),
     );
 
     if (success) {

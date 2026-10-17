@@ -179,15 +179,16 @@ export async function exchangePasswordForTokens(params: {
   slot: number;
   redirectUri: string;
   rememberMe: boolean;
+  serverId?: string;
 }): Promise<Response> {
-  const { serverUrl, username, password, totp, slot, redirectUri, rememberMe } = params;
+  const { serverUrl, username, password, totp, slot, redirectUri, rememberMe, serverId } = params;
   if (!IS_LITE) {
     return apiFetch('/api/auth/totp-token-exchange', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      // server_id isn't passed - the route looks up the server entry by
-      // serverUrl, so per-server OAuth still applies for password+TOTP.
-      body: JSON.stringify({ serverUrl, username, password, totp, slot, redirectUri, rememberMe }),
+      // Without server_id the route looks the entry up by serverUrl, which
+      // picks the first of several entries sharing one server.
+      body: JSON.stringify({ serverUrl, username, password, totp, slot, redirectUri, rememberMe, ...(serverId ? { server_id: serverId } : {}) }),
     }).then((res) => noteSessionAnswer(res, slot));
   }
   try {

@@ -43,7 +43,8 @@ export interface AuthState {
    */
   restoringAccounts: boolean;
 
-  login: (serverUrl: string, username: string, password: string, totp?: string, rememberMe?: boolean, accountId?: string) => Promise<boolean>;
+  /** `serverId`: the JMAP_SERVERS entry picked, as several may share one server URL. */
+  login: (serverUrl: string, username: string, password: string, totp?: string, rememberMe?: boolean, accountId?: string, serverId?: string) => Promise<boolean>;
   /**
    * Sign in with an access token instead of a password (Bearer auth), for
    * servers that hand out API tokens, such as Fastmail. The token names no

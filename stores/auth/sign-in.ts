@@ -30,6 +30,8 @@ interface PasswordSignIn {
   rememberMe: boolean;
   cookieSlot: number;
   accountId: string;
+  /** The JMAP_SERVERS entry picked. */
+  serverId: string | undefined;
 }
 
 type TokenExchange = { accessToken: string; expiresIn: number } | { accessToken: null; unavailable: boolean };
@@ -42,7 +44,7 @@ type TokenExchange = { accessToken: string; expiresIn: number } | { accessToken:
  * Answers that end the sign-in are thrown; the rest say whether the
  * server has no token login (`unavailable`), for the Basic fallback.
  */
-async function exchangePassword({ serverUrl, username, password, totp, rememberMe, cookieSlot }: PasswordSignIn): Promise<TokenExchange> {
+async function exchangePassword({ serverUrl, username, password, totp, rememberMe, cookieSlot, serverId }: PasswordSignIn): Promise<TokenExchange> {
   try {
     // The callback URL the OAuth client already registers; the route
     // needs an identical redirect URI for the login + token-exchange
@@ -55,7 +57,7 @@ async function exchangePassword({ serverUrl, username, password, totp, rememberM
         ? `${window.location.origin}${getPathPrefix()}/`
         : `${window.location.origin}${getPathPrefix()}/${getLocaleFromPath()}/auth/callback`;
     const tokenRes = await exchangePasswordForTokens({
-      serverUrl, username, password, totp, slot: cookieSlot, redirectUri, rememberMe,
+      serverUrl, username, password, totp, slot: cookieSlot, redirectUri, rememberMe, serverId,
     });
     if (tokenRes.ok) {
       const { access_token, expires_in, has_refresh_token } = await tokenRes.json();
@@ -192,7 +194,7 @@ function failedSignIn(get: AuthGet, error: string): Partial<AuthState> {
 
 export function signInActions(set: AuthSet, get: AuthGet): Pick<AuthState, 'login' | 'loginWithToken' | 'loginWithOAuth' | 'loginWithServerSso' | 'loginWithDesktopHandoff' | 'loginWithWebAppHandoff' | 'updateBasicPassword' | 'signInRestoredAccount'> {
   return {
-    login: async (serverUrl, typedUsername, password, totp, rememberMe, targetId) => {
+    login: async (serverUrl, typedUsername, password, totp, rememberMe, targetId, serverId) => {
       set({ isLoading: true, error: null, isRateLimited: false, rateLimitUntil: null });
       const emailStore = startEmailStoreLoad();
 
@@ -216,7 +218,7 @@ export function signInActions(set: AuthSet, get: AuthGet): Pick<AuthState, 'logi
         if (slotTakenFrom(target, cookieSlot)) throw new Error('Invalid username or password');
 
         const { client, token, tokenLoginUnavailable } = await connectWithPassword(get, {
-          serverUrl, username, password, totp, rememberMe: !!rememberMe, cookieSlot, accountId,
+          serverUrl, username, password, totp, rememberMe: !!rememberMe, cookieSlot, accountId, serverId,
         });
         const upgradedToOAuth = token !== null;
 
