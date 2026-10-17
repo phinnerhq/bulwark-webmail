@@ -3,8 +3,9 @@
 import { liteDiscoverOAuth, getLiteOAuthRedirectUri, saveLiteOAuthFlow, LITE_OAUTH_AVAILABLE } from "@/lib/auth/lite-oauth";
 import { newPkceFlow, authorizationRequest, addSignInPrompt } from "@/lib/oauth/authorization-request";
 import { getLiteClientId } from "@/lib/auth/lite-tokens";
-import { clearProviderLeft, markProviderLeft, parkClientOAuthFlow, parkSignInTarget, readProviderLeft } from "@/lib/auth/parked-sign-in";
-import { providerSignOutBeforeAddingAccount } from "@/stores/auth/slot-credentials";
+import { clearProviderLeft, markProviderLeft, parkClientOAuthFlow, parkSignInTarget } from "@/lib/auth/parked-sign-in";
+import { readLastIdp } from "@/components/auth/idp-sign-in-list";
+import { providerSignOutBeforeSignIn } from "@/stores/auth/slot-credentials";
 import { useAccountStore } from "@/stores/account-store";
 import { freshLoginRequired } from "@/lib/app-lock/sign-out";
 import { type PublicJmapServerEntry } from "@/lib/admin/jmap-servers";
@@ -19,7 +20,7 @@ import type { LoginPage } from "./use-login-page";
 
 /** Leaving for a provider: Lite's own PKCE flow, or this server's provider (or a listed server's own client). */
 export function createLoginProviderActions(page: LoginPage) {
-  const { allowCustomJmapEndpoint, configuredServerUrl, customServer, desktopPolicy, effectiveOauthClientId, formData, handleOAuthLoginRef, inputRef, isAddAccountMode, isMobileHandoff, oauthMetadata, oauthResource, oauthScopes, params, persistProviderSession, persistSession, probeTarget, reauthenticateAccount, selectedServer, setDesktopPolicyNotice, setLiteOAuthFailed, setOauthLoading, setSelectedServerId, startLiteOAuthRef, startServerSideSso, tDesktopPolicy } = page;
+  const { allowCustomJmapEndpoint, configuredServerUrl, customServer, desktopPolicy, effectiveOauthClientId, formData, handleOAuthLoginRef, inputRef, isAddAccountMode, isMobileHandoff, oauthMetadata, oauthResource, oauthScopes, params, persistProviderSession, persistSession, probeTarget, reauthenticateAccount, resumedAfterProviderSignOut, selectedServer, setDesktopPolicyNotice, setLiteOAuthFailed, setOauthLoading, setSelectedServerId, startLiteOAuthRef, startServerSideSso, tDesktopPolicy } = page;
   // Lite on Stalwart: the redirect flow without a server (lib/auth/lite-oauth.ts).
   // Discovery needs the account, which decides the provider.
   const startLiteOAuth = async (liteServerUrl: string) => {
@@ -122,14 +123,15 @@ export function createLoginProviderActions(page: LoginPage) {
 
     // The provider's session for the account already signed in would refuse a
     // different person, so it ends first and the sign-in resumes on return.
-    if (isAddAccountMode && !readProviderLeft()) {
-      const providerSignOut = await providerSignOutBeforeAddingAccount(window.location.href);
+    if (isAddAccountMode && !resumedAfterProviderSignOut.current) {
+      const providerSignOut = await providerSignOutBeforeSignIn(window.location.href, server?.id, readLastIdp());
       if (providerSignOut) {
-        markProviderLeft();
+        markProviderLeft(server?.id ?? "");
         window.location.href = providerSignOut;
         return;
       }
     }
+    resumedAfterProviderSignOut.current = false;
     clearProviderLeft();
 
     const { verifier, challenge, state } = await newPkceFlow();

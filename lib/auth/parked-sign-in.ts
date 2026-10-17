@@ -18,7 +18,7 @@ const MOBILE_REDIRECT_URI_KEY = 'mobile_redirect_uri';
 const MOBILE_STATE_KEY = 'mobile_state';
 const SESSION_EXPIRED_KEY = 'session_expired';
 const EXPIRED_DRAFTS_UNSAVED_KEY = 'session_expired_drafts_unsaved';
-const PROVIDER_LEFT_KEY = 'add_account_provider_left';
+const PROVIDER_LEFT_KEY = 'provider_left_for';
 const PAIR_REAUTH_RESUME_KEY = 'pair_reauth_resume';
 const PAIR_REAUTH_DONE_KEY = 'pair_reauth_done';
 /**
@@ -179,26 +179,33 @@ export function takeRedirectAfterLogin(fallback: string): string {
   return fallback;
 }
 
-/** The browser visits the provider to end its session before adding an account. */
-export function markProviderLeft(): void {
+/** A return from the provider takes seconds; an older mark is a sign-in given up on. */
+const PROVIDER_LEFT_TTL_MS = 2 * 60 * 1000;
+
+/**
+ * The browser visits the provider to end its session before a sign-in. The
+ * mark names the server that sign-in is for ('' without a server list), so it
+ * resumes on return.
+ */
+export function markProviderLeft(serverId: string): void {
   try {
-    sessionStorage.setItem(PROVIDER_LEFT_KEY, '1');
+    sessionStorage.setItem(PROVIDER_LEFT_KEY, JSON.stringify({ serverId, at: Date.now() }));
   } catch { /* sessionStorage unavailable */ }
 }
 
-/** Back from that visit: the sign-in it was for carries on. */
-export function readProviderLeft(): boolean {
+/** The server whose sign-in is waiting on the provider's sign-out, if the browser is back from it. */
+export function readProviderLeft(): string | null {
   try {
-    return sessionStorage.getItem(PROVIDER_LEFT_KEY) !== null;
+    const mark = JSON.parse(sessionStorage.getItem(PROVIDER_LEFT_KEY) ?? 'null');
+    return typeof mark?.serverId === 'string' && Date.now() - mark.at < PROVIDER_LEFT_TTL_MS ? mark.serverId : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 export function clearProviderLeft(): void {
-  if (!readProviderLeft()) return;
   try {
-    sessionStorage.removeItem(PROVIDER_LEFT_KEY);
+    if (sessionStorage.getItem(PROVIDER_LEFT_KEY) !== null) sessionStorage.removeItem(PROVIDER_LEFT_KEY);
   } catch { /* sessionStorage unavailable */ }
 }
 

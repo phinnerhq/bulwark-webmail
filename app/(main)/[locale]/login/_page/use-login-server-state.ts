@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { offersOwnOAuth } from "@/lib/admin/jmap-servers";
 import { IS_LITE } from "@/lib/lite";
+import { readProviderLeft } from "@/lib/auth/parked-sign-in";
 import { type ServerFieldError } from "@/components/auth/login-server-field";
 import { emailDomain, unsupportedProvider } from "@/lib/auth/mail-server-address";
 import type { LoginTarget } from "./use-login-target";
@@ -23,7 +24,9 @@ export function useLoginServerState(page: LoginTarget & LoginHandoff & LoginConf
     if (reauthenticateUsername) setFormData({ username: reauthenticateUsername, password: "" });
   }, [reauthenticateId, reauthenticateUsername]);
   const [jmapEndpoint, setJmapEndpoint] = useState("");
-  const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
+  // Back from ending the provider's session: the sign-in it was for carries on.
+  const [resumeServerId] = useState(() => (typeof window === "undefined" ? null : readProviderLeft()));
+  const [selectedServerId, setSelectedServerId] = useState<string | null>(isAddAccountMode ? resumeServerId : null);
   const [domainAutoLocked, setDomainAutoLocked] = useState(false);
 
   const hasServerList = jmapServers.length > 0;
@@ -74,7 +77,7 @@ export function useLoginServerState(page: LoginTarget & LoginHandoff & LoginConf
   // of the server menu and the single SSO button. Adding an account, the
   // mobile hand-off and Lite (no server-side SSO) keep the menu.
   const showIdpList = oauthOnly && jmapServers.length > 1 && !isAddAccountMode && !isMobileHandoff && !IS_LITE;
-  return { formData, setFormData, reauthenticateUsername, jmapEndpoint, setJmapEndpoint, selectedServerId, setSelectedServerId, domainAutoLocked, setDomainAutoLocked, hasServerList, selectedServer, serverUrl, effectiveOauthClientId, effectiveOauthIssuerUrl, serverOauthEnabled, customServerMode, canLookUpServer, serverEditing, setServerEditing, serverChanging, setServerChanging, serverFocusRequest, setServerFocusRequest, serverLookup, setServerLookup, serverError, setServerError, emailNeeded, setEmailNeeded, serverInputRef, serverLookups, typedDomain, unsupportedMailProvider, lookupForAddress, autoServer, showIdpList };
+  return { formData, setFormData, reauthenticateUsername, jmapEndpoint, setJmapEndpoint, resumeServerId, selectedServerId, setSelectedServerId, domainAutoLocked, setDomainAutoLocked, hasServerList, selectedServer, serverUrl, effectiveOauthClientId, effectiveOauthIssuerUrl, serverOauthEnabled, customServerMode, canLookUpServer, serverEditing, setServerEditing, serverChanging, setServerChanging, serverFocusRequest, setServerFocusRequest, serverLookup, setServerLookup, serverError, setServerError, emailNeeded, setEmailNeeded, serverInputRef, serverLookups, typedDomain, unsupportedMailProvider, lookupForAddress, autoServer, showIdpList };
 }
 
 export type LoginServerState = ReturnType<typeof useLoginServerState>;

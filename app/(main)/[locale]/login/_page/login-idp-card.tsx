@@ -16,7 +16,7 @@ export function LoginIdpCard({ page }: { page: LoginPage }) {
         primaryId={lastIdp && jmapServers.some((s) => s.id === lastIdp) ? lastIdp : null}
         pendingId={idpPending}
         failedId={idpFailed}
-        onSelect={handleIdpSelect}
+        onSelect={(server) => void handleIdpSelect(server)}
       />
       {passwordFallbackAvailable && (
         <button

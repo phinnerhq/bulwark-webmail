@@ -32,5 +32,5 @@ export function writeProviderSignInCookies(
   } else {
     cookieStore.delete(serverCookieName);
   }
-  storeIdToken(cookieStore, slot, idToken, basePath, [refreshToken, serverId], remember);
+  storeIdToken(cookieStore, slot, idToken, basePath, [refreshToken, serverId], remember, { signIn: true });
 }
