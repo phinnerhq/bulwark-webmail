@@ -24,11 +24,12 @@ import { DemoButton, DemoLoginPage } from "./_page/demo-login";
 import { LoginNotices } from "./_page/login-notices";
 import { PendingAccounts } from "./_page/pending-accounts";
 import { LoginSsoCard } from "./_page/login-sso-card";
+import { LoginIdpCard } from "./_page/login-idp-card";
 import { LoginPasswordForm } from "./_page/login-password-form";
 
 function LoginPageContent() {
   const page = useLoginPage();
-  const { allowCustomJmapEndpoint, appName, autoSsoTriggered, configError, configLoading, customServerMode, demoMode, desktopTarget, devMode, hasLogoSize, hydrating, isAddAccountMode, isDesktopHandoff, isLoading, loginLogoDarkUrl, loginLogoLightUrl, loginLogoStyle, loginShowHeading, loginShowSubtitle, mobileState, oauthOnly, orgLinkOffered, passwordFallbackMode, pendingHandoff, resolvedTheme, router, serverUrl, setHandoffError, setPendingHandoff, setWebAppPending, t, tCommonP3, tP3, webAppPending } = page;
+  const { allowCustomJmapEndpoint, appName, autoSsoTriggered, configError, configLoading, customServerMode, demoMode, desktopTarget, devMode, hasLogoSize, hydrating, isAddAccountMode, isDesktopHandoff, isLoading, loginLogoDarkUrl, loginLogoLightUrl, loginLogoStyle, loginShowHeading, loginShowSubtitle, mobileState, oauthOnly, orgLinkOffered, passwordFallbackMode, pendingHandoff, resolvedTheme, router, serverUrl, setHandoffError, setPendingHandoff, setWebAppPending, showIdpList, t, tCommonP3, tP3, webAppPending } = page;
   if (configLoading || hydrating) {
     return <LoginSkeleton label={t("loading")} />;
   }
@@ -180,6 +181,8 @@ function LoginPageContent() {
                 Dev mode - logging in as dev@localhost
               </p>
             </div>
+          ) : showIdpList && !passwordFallbackMode ? (
+            <LoginIdpCard page={page} />
           ) : oauthOnly && !passwordFallbackMode ? (
             <LoginSsoCard page={page} actions={actions} />
           ) : (

@@ -25,11 +25,13 @@ export function useLoginServerSso(page: LoginShell & LoginTarget & LoginHandoff 
   // Read once per mount: a ref survives the effect re-runs, the flag does not.
   const signedOutOnPurpose = useRef<boolean | null>(null);
 
-  const startServerSideSso = useCallback(async (serverIdOverride?: string) => {
+  /** Starts SSO for `serverId`, or the selected server. Resolves false when it could not start. */
+  const startServerSideSso = useCallback(async (serverId = selectedServer?.id): Promise<boolean> => {
     // The device's OS policy, as for a password: nothing starts towards a refused server.
-    if (serverUrl && !jmapServerAllowedByDesktopPolicy(serverUrl, desktopPolicy)) {
+    const targetUrl = (serverId && jmapServers.find((s) => s.id === serverId)?.url) || serverUrl;
+    if (targetUrl && !jmapServerAllowedByDesktopPolicy(targetUrl, desktopPolicy)) {
       setDesktopPolicyNotice(tDesktopPolicy("server_refused"));
-      return;
+      return false;
     }
     setOauthLoading(true);
     try {
@@ -49,7 +51,7 @@ export function useLoginServerSso(page: LoginShell & LoginTarget & LoginHandoff 
         body: JSON.stringify({
           redirect_uri: redirectUri,
           locale: params.locale,
-          server_id: serverIdOverride ?? selectedServer?.id,
+          server_id: serverId,
           remember: persistProviderSession,
           ...(webApp ? {
             web_app_code_challenge: webApp.challenge,
@@ -72,7 +74,7 @@ export function useLoginServerSso(page: LoginShell & LoginTarget & LoginHandoff 
         setOauthLoading(false);
         // The app is waiting on this tab, so it can't just stay quiet here.
         if (isDesktopHandoff) setHandoffError("server_error");
-        return;
+        return false;
       }
 
       const { authorize_url, state: ssoState } = await res.json();
@@ -102,10 +104,12 @@ export function useLoginServerSso(page: LoginShell & LoginTarget & LoginHandoff 
       } else {
         window.location.href = authorize_url;
       }
+      return true;
     } catch {
       setOauthLoading(false);
+      return false;
     }
-  }, [params.locale, selectedServer?.id, serverUrl, desktopPolicy, tDesktopPolicy, persistProviderSession, isMobileHandoff, isDesktopHandoff, searchParams, mobileRedirectUri, mobileState, mobileChallenge, reauthenticateAccount, isAddAccountMode, formData.username, setDesktopPolicyNotice, setHandoffError, setOauthLoading, setWebAppPending]);
+  }, [params.locale, selectedServer?.id, jmapServers, serverUrl, desktopPolicy, tDesktopPolicy, persistProviderSession, isMobileHandoff, isDesktopHandoff, searchParams, mobileRedirectUri, mobileState, mobileChallenge, reauthenticateAccount, isAddAccountMode, formData.username, setDesktopPolicyNotice, setHandoffError, setOauthLoading, setWebAppPending]);
 
   useEffect(() => {
     // After signing out, show the login page rather than signing straight

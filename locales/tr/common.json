@@ -99,6 +99,8 @@
     "dismiss": "Kapat",
     "or": "veya",
     "sign_in_sso": "SSO ile giriş yap",
+    "idp_list_label": "Nasıl giriş yapacağınızı seçin",
+    "idp_start_failed": "{provider} ile giriş başlatılamadı. Tekrar deneyin.",
     "add_account_title": "Hesap ekle",
     "subtitle": "Hesabınızda oturum açın",
     "cancel": "İptal",

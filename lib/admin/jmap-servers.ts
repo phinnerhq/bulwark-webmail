@@ -40,6 +40,8 @@ export interface JmapServerEntry {
    * routes without one (lib/auth/extra-account.ts). For a legacy-proxy.
    */
   extraAccountOnly?: boolean;
+  /** Picture shown before the label on this server's sign-in button: an http(s) URL. */
+  icon?: string;
   oauth?: JmapServerOAuthConfig & {
     /**
      * Set on the admin dashboard's view of an entry instead of the secret
@@ -57,6 +59,7 @@ export interface PublicJmapServerEntry {
   domains: string[];
   /** Offered when adding an account, not on the first sign-in. */
   extraAccountOnly?: boolean;
+  icon?: string;
   oauth?: {
     clientId?: string;
     issuerUrl?: string;
@@ -104,6 +107,7 @@ export function parseJmapServers(raw: unknown): JmapServerEntry[] {
           .map((d) => d.trim().toLowerCase())
           .filter(Boolean)
       : [];
+    const icon = typeof e.icon === 'string' ? e.icon.trim() : '';
     let oauth: JmapServerOAuthConfig | undefined;
     if (e.oauth && typeof e.oauth === 'object') {
       const o = e.oauth as Record<string, unknown>;
@@ -129,6 +133,7 @@ export function parseJmapServers(raw: unknown): JmapServerEntry[] {
       url,
       ...(domains.length > 0 ? { domains } : {}),
       ...(internalUrl && parseHttpUrl(internalUrl) ? { internalUrl } : {}),
+      ...(icon && parseHttpUrl(icon) ? { icon } : {}),
       ...(oauth ? { oauth } : {}),
       // Only an explicit true: anything else is the default, off.
       ...(e.adminAccess === true ? { adminAccess: true } : {}),
@@ -177,6 +182,7 @@ export function redactJmapServers(servers: JmapServerEntry[]): PublicJmapServerE
     url: s.url,
     domains: s.domains ?? [],
     ...(s.extraAccountOnly ? { extraAccountOnly: true } : {}),
+    ...(s.icon ? { icon: s.icon } : {}),
     ...(s.oauth && (s.oauth.clientId || s.oauth.issuerUrl)
       ? {
           oauth: {

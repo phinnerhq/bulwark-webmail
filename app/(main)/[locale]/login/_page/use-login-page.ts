@@ -14,6 +14,7 @@ import { useLoginSuggestions } from "./use-login-suggestions";
 import { useLoginOAuthDiscovery } from "./use-login-oauth-discovery";
 import { useLoginServerSso } from "./use-login-server-sso";
 import { useLoginSsoTriggers } from "./use-login-sso-triggers";
+import { useLoginIdpList } from "./use-login-idp-list";
 import { useLoginChrome } from "./use-login-chrome";
 
 /**
@@ -35,7 +36,8 @@ export function useLoginPage() {
   const oauthDiscovery = { ...suggestions, ...useLoginOAuthDiscovery(suggestions) };
   const serverSso = { ...oauthDiscovery, ...useLoginServerSso(oauthDiscovery) };
   const ssoTriggers = { ...serverSso, ...useLoginSsoTriggers(serverSso) };
-  return { ...ssoTriggers, ...useLoginChrome(ssoTriggers) };
+  const idpList = { ...ssoTriggers, ...useLoginIdpList(ssoTriggers) };
+  return { ...idpList, ...useLoginChrome(idpList) };
 }
 
 export type LoginPage = ReturnType<typeof useLoginPage>;

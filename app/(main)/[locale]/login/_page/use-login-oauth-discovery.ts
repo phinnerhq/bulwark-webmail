@@ -8,9 +8,10 @@ import type { LoginFormState } from "./use-login-form-state";
 
 /** The provider's metadata for the selected server, looked up through this server. */
 export function useLoginOAuthDiscovery(page: LoginServerState & LoginFormState) {
-  const { effectiveOauthIssuerUrl, selectedServer, serverOauthEnabled, serverUrl, setOauthDiscoveredFor, setOauthDiscoveryDone, setOauthIssuerMismatch, setOauthMetadata } = page;
+  const { effectiveOauthIssuerUrl, selectedServer, serverOauthEnabled, serverUrl, setOauthDiscoveredFor, setOauthDiscoveryDone, setOauthIssuerMismatch, setOauthMetadata, showIdpList } = page;
   useEffect(() => {
-    if (!serverOauthEnabled || !serverUrl) return;
+    // The provider list signs in server-side, which discovers on its own.
+    if (!serverOauthEnabled || !serverUrl || showIdpList) return;
     setOauthDiscoveryDone(false);
     setOauthMetadata(null);
     setOauthIssuerMismatch(false);
@@ -43,7 +44,7 @@ export function useLoginOAuthDiscovery(page: LoginServerState & LoginFormState) 
         setOauthDiscoveredFor(discovering);
       });
     return () => controller.abort();
-  }, [serverOauthEnabled, serverUrl, effectiveOauthIssuerUrl, selectedServer?.id, setOauthDiscoveredFor, setOauthDiscoveryDone, setOauthIssuerMismatch, setOauthMetadata]);
+  }, [serverOauthEnabled, serverUrl, effectiveOauthIssuerUrl, selectedServer?.id, showIdpList, setOauthDiscoveredFor, setOauthDiscoveryDone, setOauthIssuerMismatch, setOauthMetadata]);
   return {  };
 }
 

@@ -99,6 +99,8 @@
     "dismiss": "Aizvērt",
     "or": "vai",
     "sign_in_sso": "Pierakstīties ar SSO",
+    "idp_list_label": "Izvēlieties, kā pierakstīties",
+    "idp_start_failed": "Neizdevās sākt pierakstīšanos ar {provider}. Mēģiniet vēlreiz.",
     "add_account_title": "Pievienot kontu",
     "subtitle": "Piesakieties savā kontā",
     "cancel": "Atcelt",
