@@ -29,8 +29,9 @@ import { LoginPasswordForm } from "./_page/login-password-form";
 
 function LoginPageContent() {
   const page = useLoginPage();
-  const { allowCustomJmapEndpoint, appName, autoSsoTriggered, configError, configLoading, customServerMode, demoMode, desktopTarget, devMode, hasLogoSize, hydrating, isAddAccountMode, isDesktopHandoff, isLoading, loginLogoDarkUrl, loginLogoLightUrl, loginLogoStyle, loginShowHeading, loginShowSubtitle, mobileState, oauthOnly, orgLinkOffered, passwordFallbackMode, pendingHandoff, resolvedTheme, router, serverUrl, setHandoffError, setPendingHandoff, setWebAppPending, showIdpList, t, tCommonP3, tP3, webAppPending } = page;
-  if (configLoading || hydrating) {
+  const { allowCustomJmapEndpoint, appName, autoSsoTriggered, configError, configLoading, customServerMode, demoMode, desktopTarget, devMode, followingLink, hasLogoSize, hydrating, idpFailed, isAddAccountMode, isDesktopHandoff, isLoading, loginLogoDarkUrl, loginLogoLightUrl, loginLogoStyle, loginShowHeading, loginShowSubtitle, mobileState, oauthOnly, orgLinkOffered, passwordFallbackMode, pendingHandoff, resolvedTheme, router, serverUrl, setHandoffError, setPendingHandoff, setWebAppPending, showIdpList, t, tCommonP3, tP3, webAppPending } = page;
+  // A failed start shows the list, with the error on the link's button.
+  if (configLoading || hydrating || (followingLink && !idpFailed)) {
     return <LoginSkeleton label={t("loading")} />;
   }
 

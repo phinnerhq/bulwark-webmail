@@ -21,13 +21,18 @@ export function useLoginIdpList(page: LoginTarget & LoginConfig & LoginServerSta
   const [lastIdp] = useState(readLastIdp);
   const [idpPending, setIdpPending] = useState<string | null>(null);
   const [idpFailed, setIdpFailed] = useState<string | null>(null);
+  // Held on the loading screen while a link's sign-in starts, so the list
+  // does not flash up before the provider takes over.
+  const [followingLink, setFollowingLink] = useState(linkedServerId !== null);
 
   useEffect(() => {
     if (!showIdpList) return;
     // Back from the provider through the back/forward cache: the page comes
     // back as it was left, with the chosen button still spinning.
     const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setIdpPending(null);
+      if (!e.persisted) return;
+      setIdpPending(null);
+      setFollowingLink(false);
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
@@ -79,18 +84,20 @@ export function useLoginIdpList(page: LoginTarget & LoginConfig & LoginServerSta
   const linkedSignIn = useRef(linkedServerId);
   useEffect(() => {
     const serverId = linkedSignIn.current;
-    if (!serverId || configLoading || !showIdpList) return;
+    if (!serverId || configLoading) return;
     linkedSignIn.current = null;
     if (signedOutOnPurpose.current === null) signedOutOnPurpose.current = consumeSignedOut();
-    if (signedOutOnPurpose.current || ssoError || isAuthenticated || resumeServerId !== null) return;
-    const server = jmapServers.find((s) => s.id === serverId);
-    if (!server) return;
+    const server = showIdpList ? jmapServers.find((s) => s.id === serverId) : undefined;
+    if (!server || signedOutOnPurpose.current || ssoError || isAuthenticated || resumeServerId !== null) {
+      setFollowingLink(false);
+      return;
+    }
     const url = new URL(window.location.href);
     url.searchParams.delete("server");
     window.history.replaceState(window.history.state, "", url);
     void handleIdpSelect(server);
-  });
-  return { lastIdp, idpPending, idpFailed, handleIdpSelect, resumedAfterProviderSignOut };
+  }, [configLoading, showIdpList, jmapServers, signedOutOnPurpose, ssoError, isAuthenticated, resumeServerId, handleIdpSelect]);
+  return { lastIdp, idpPending, idpFailed, followingLink, handleIdpSelect, resumedAfterProviderSignOut };
 }
 
 export type LoginIdpList = ReturnType<typeof useLoginIdpList>;
