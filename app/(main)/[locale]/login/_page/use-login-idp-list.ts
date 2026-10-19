@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { readLastIdp, rememberLastIdp } from "@/components/auth/idp-sign-in-list";
 import { type PublicJmapServerEntry } from "@/lib/admin/jmap-servers";
 import { clearProviderLeft, markProviderLeft } from "@/lib/auth/parked-sign-in";
+import { consumeSignedOut } from "@/lib/auto-sso-guards";
 import { providerSignOutBeforeSignIn } from "@/stores/auth/slot-credentials";
 import type { LoginTarget } from "./use-login-target";
 import type { LoginConfig } from "./use-login-config";
@@ -12,9 +13,9 @@ import type { LoginFormState } from "./use-login-form-state";
 import type { LoginServerSso } from "./use-login-server-sso";
 import type { LoginSsoTriggers } from "./use-login-sso-triggers";
 
-/** The list of identity providers (OAUTH_ONLY with several servers): the one chosen last, the one starting, and the one that could not. Also carries on the sign-in, here or for another account, that waited on the provider's sign-out. */
+/** The list of identity providers (OAUTH_ONLY with several servers): the one chosen last, the one starting, and the one that could not. Also carries on the sign-in, here or for another account, that waited on the provider's sign-out, and starts the one a link names. */
 export function useLoginIdpList(page: LoginTarget & LoginConfig & LoginServerState & LoginFormState & LoginServerSso & LoginSsoTriggers) {
-  const { configLoading, handleOAuthLoginRef, isAddAccountMode, jmapServers, oauthMetadata, resumeServerId, showIdpList, startServerSideSso } = page;
+  const { configLoading, handleOAuthLoginRef, isAddAccountMode, isAuthenticated, jmapServers, linkedServerId, oauthMetadata, resumeServerId, showIdpList, signedOutOnPurpose, ssoError, startServerSideSso } = page;
   // Read before the list first paints, so the remembered button does not fade
   // into the primary style. The server only ever renders the loading state.
   const [lastIdp] = useState(readLastIdp);
@@ -70,6 +71,24 @@ export function useLoginIdpList(page: LoginTarget & LoginConfig & LoginServerSta
       resumedAfterProviderSignOut.current = true;
       void handleOAuthLoginRef.current();
     }
+  });
+
+  // A link naming a server signs in there as its button would, once. The
+  // parameter leaves the URL first, so coming back from the provider shows the
+  // list rather than starting again.
+  const linkedSignIn = useRef(linkedServerId);
+  useEffect(() => {
+    const serverId = linkedSignIn.current;
+    if (!serverId || configLoading || !showIdpList) return;
+    linkedSignIn.current = null;
+    if (signedOutOnPurpose.current === null) signedOutOnPurpose.current = consumeSignedOut();
+    if (signedOutOnPurpose.current || ssoError || isAuthenticated || resumeServerId !== null) return;
+    const server = jmapServers.find((s) => s.id === serverId);
+    if (!server) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("server");
+    window.history.replaceState(window.history.state, "", url);
+    void handleIdpSelect(server);
   });
   return { lastIdp, idpPending, idpFailed, handleIdpSelect, resumedAfterProviderSignOut };
 }
