@@ -18,7 +18,7 @@ import { holdClient, clients } from './connected-clients';
 import { bindClientStatusHandlers } from './client-events';
 import { syncAccountDisplayName, orderIdentities } from './identities';
 import { trackSignInTarget, signInTarget, slotHolder, slotTakenFrom, verifySignInTarget } from './session-ownership';
-import { adoptProviderSession, startEmailStoreLoad, activateSession } from './session-activation';
+import { adoptProviderSession, startEmailStoreLoad, activateSession, connectSignIn } from './session-activation';
 
 /** The sign-in entry points: password, token, OAuth, server-side SSO and the hand-offs. */
 
@@ -357,10 +357,11 @@ export function signInActions(set: AuthSet, get: AuthGet): Pick<AuthState, 'logi
         const { access_token, expires_in } = await tokenRes.json();
 
         // The account id comes from the session, so the refresh hook reads
-        // it once it is known below.
+        // it once it is known below. Until then a refusal is final: renewing
+        // would fetch the active account's token and sign in as that account.
         let boundAccountId: string | undefined;
-        const client = JMAPClient.withBearer(serverUrl, access_token, '', () => get().refreshAccessToken({ accountId: boundAccountId }), expires_in);
-        await client.connect();
+        const client = JMAPClient.withBearer(serverUrl, access_token, '', () => (boundAccountId ? get().refreshAccessToken({ accountId: boundAccountId }) : Promise.resolve(null)), expires_in);
+        await connectSignIn(client);
 
         const jmapUsername = client.getUsername();
         await verifySignInTarget(get, client, target);

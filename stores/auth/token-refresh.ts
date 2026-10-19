@@ -145,6 +145,8 @@ export function tokenRefreshActions(set: AuthSet, get: AuthGet): Pick<AuthState,
 
       const account = accountId ? useAccountStore.getState().getAccountById(accountId) : null;
       if (account?.awaitingSignIn) return null;
+      // Not registered yet (still signing in): no slot of its own to renew from.
+      if (options?.accountId && !account) return null;
       const accountGeneration = account ? signInGenerations.get(account.id) ?? 0 : 0;
       const slot = account?.cookieSlot ?? 0;
       // The account is being signed out: a renewal now would only undo that.

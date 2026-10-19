@@ -109,6 +109,22 @@ export function notifySignedIn(state: { activeAccountId: string | null; username
 }
 
 /**
+ * Connects the client of a sign-in in progress, which renews nothing yet. Its
+ * token was issued a moment ago, so a refusal is final: the mail server has no
+ * mailbox for this person, as when Stalwart does not host their domain. A
+ * renewal would have fetched the active account's token and signed in as that
+ * account instead.
+ */
+export async function connectSignIn(client: JMAPClient): Promise<void> {
+  try {
+    await client.connect();
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Authentication failed')) throw new Error('mailbox_unavailable');
+    throw error;
+  }
+}
+
+/**
  * A provider's tokens are in, with the refresh token already in the slot's cookie: the
  * rest of a sign-in. Server-side SSO, and the desktop app's sign-in on an instance.
  */
@@ -135,8 +151,9 @@ export async function adoptProviderSession(
   let boundAccountId: string | undefined;
   const target = signInTarget(serverUrl, readSignInTarget());
   await waitForCredentialCleanup(slot);
-  const client = JMAPClient.withBearer(serverUrl, accessToken, typed, () => get().refreshAccessToken({ accountId: boundAccountId }), expiresIn);
-  await client.connect();
+  // Unbound until the session names the account: see loginWithOAuth.
+  const client = JMAPClient.withBearer(serverUrl, accessToken, typed, () => (boundAccountId ? get().refreshAccessToken({ accountId: boundAccountId }) : Promise.resolve(null)), expiresIn);
+  await connectSignIn(client);
 
   const jmapUsername = client.getUsername();
   await verifySignInTarget(get, client, target);

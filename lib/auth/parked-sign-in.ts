@@ -68,7 +68,7 @@ export function readClientOAuthFlow(): { codeVerifier: string | null; serverUrl:
   };
 }
 
-/** After the code was redeemed: the flow is spent. */
+/** Once the callback has read the flow: it gets one return. */
 export function clearClientOAuthFlow(): void {
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(CODE_VERIFIER_KEY);

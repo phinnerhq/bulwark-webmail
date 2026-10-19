@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores/auth-store";
+import { useAccountStore } from "@/stores/account-store";
 import { getPathPrefix, toRouterPath } from "@/lib/browser-navigation";
 import { buildSettingsPath } from "@/lib/deep-links";
 import { LITE_OAUTH_AVAILABLE, getLiteOAuthRedirectUri } from "@/lib/auth/lite-oauth";
@@ -20,6 +21,11 @@ import { WebAppCodeDisplay } from "@/components/auth/web-app-code-display";
 import { clearWebAppSignIn, isWebAppState, readWebAppSignIn } from "@/lib/auth/web-app-handoff-client";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
 import { confirmPairReauth, mobileHandoffFrom, redeemWebAppCode, type PendingHandoff } from "./_server-answers";
+
+/** Why the auth store's sign-in failed, as an `oauth_error` message key. */
+function signInError(): string {
+  return useAuthStore.getState().error === "mailbox_unavailable" ? "mailbox_unavailable" : "token_exchange_failed";
+}
 
 function OAuthCallbackInner() {
   const router = useRouter();
@@ -45,6 +51,7 @@ function OAuthCallbackInner() {
     window.addEventListener("pagehide", leave);
     return () => window.removeEventListener("pagehide", leave);
   }, [desktopPending]);
+  const hasAccounts = useAccountStore((s) => s.accounts.length > 0);
   // The authorization code is single-use. React's development double effect
   // ran this twice: the second pass no longer saw the pairing re-auth flag
   // (the first had removed it) and spent the code on the login flow instead.
@@ -135,6 +142,11 @@ function OAuthCallbackInner() {
     }
 
     const savedState = readClientOAuthState();
+    const { codeVerifier, serverUrl, serverId } = readClientOAuthFlow();
+    // A browser-side flow gets one return. Left behind by a failed or
+    // abandoned sign-in, it would claim the callback of the next one started
+    // server-side, whose state it cannot match.
+    clearClientOAuthFlow();
 
     // Back from the app lands here again, with the code the sign-in already
     // spent. Lite has no server-side flow to try it with: while that sign-in
@@ -144,15 +156,8 @@ function OAuthCallbackInner() {
       return;
     }
 
-    if (savedState) {
+    if (savedState && state === savedState) {
       // Classic flow - sessionStorage has the PKCE state (same-tab OAuth)
-      if (!state || state !== savedState) {
-        setError("invalid_state");
-        return;
-      }
-
-      const { codeVerifier, serverUrl, serverId } = readClientOAuthFlow();
-
       if (!codeVerifier || !serverUrl) {
         setError("missing_params");
         return;
@@ -168,12 +173,11 @@ function OAuthCallbackInner() {
       loginWithOAuth(serverUrl, code, codeVerifier, redirectUri, serverId, iss ?? undefined)
         .then((success) => {
           if (success) {
-            clearClientOAuthFlow();
             // The code is spent: the callback address leaves the history, so
             // Back does not come here to try it again.
             router.replace(toRouterPath(takeRedirectAfterLogin(`${prefix}/${params.locale}`)));
           } else {
-            setError("token_exchange_failed");
+            setError(signInError());
           }
         })
         .catch(() => {
@@ -202,7 +206,7 @@ function OAuthCallbackInner() {
           if (success) {
             router.replace(toRouterPath(takeRedirectAfterLogin(`${ssoPrefix}/${params.locale}`)));
           } else {
-            setError("token_exchange_failed");
+            setError(signInError());
           }
         })
         .catch(() => {
@@ -264,11 +268,12 @@ function OAuthCallbackInner() {
           <p className="text-muted-foreground text-sm mb-6">
             {t(`oauth_error.${error}`)}
           </p>
+          {/* Adding an account failed: the accounts already signed in are still there. */}
           <Button
             variant="outline"
-            onClick={() => router.push(toRouterPath(`${getPathPrefix(params.locale as string)}/${params.locale}/login`))}
+            onClick={() => router.push(toRouterPath(`${getPathPrefix(params.locale as string)}/${params.locale}${hasAccounts ? "" : "/login"}`))}
           >
-            {t("oauth_error.back_to_login")}
+            {t(hasAccounts ? "oauth_error.back_to_mail" : "oauth_error.back_to_login")}
           </Button>
         </div>
       </div>
