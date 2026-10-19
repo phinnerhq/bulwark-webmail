@@ -174,6 +174,7 @@ export {
   IconMailOpened as MailOpen,
   IconMailX as MailX,
   IconMapPin as MapPin,
+  IconMasksTheater as MasksTheater,
   IconMaximize as Maximize2,
   IconMenu2 as Menu,
   IconArrowMerge as Merge,

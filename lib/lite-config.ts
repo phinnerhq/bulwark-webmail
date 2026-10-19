@@ -124,6 +124,8 @@ export function applyLiteConfig(raw: unknown, defaults?: { jmapServerUrl?: strin
     // A list or a comma-separated string, as TRUSTED_AUTHSERV_IDS takes it.
     trustedAuthservIds: parseTrustedAuthservIds(input.trustedAuthservIds),
     oauthRevokeOnSignOut: bool(input.oauthRevokeOnSignOut, true),
+    // Needs the server-side service key.
+    maskedAddressDomain: '',
     ...LITE_FORCED_FLAGS,
   };
 }

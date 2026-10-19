@@ -81,6 +81,8 @@ export interface ConfigData {
    * Server build only: Lite has no server to answer on a second host name.
    */
   pluginFrameSubdomain?: string;
+  /** Domain of masked addresses, or '' when they are not offered. */
+  maskedAddressDomain: string;
 }
 
 interface AppConfig extends ConfigData {
@@ -245,6 +247,7 @@ function configState(data: ConfigData): AppConfig {
       accountManagementUrl: data.accountManagementUrl,
       accountManagementLabel: data.accountManagementLabel,
       noThirdPartyTraffic: data.noThirdPartyTraffic,
+      maskedAddressDomain: data.maskedAddressDomain,
       isLoading: false,
       error: null,
     };
@@ -317,6 +320,7 @@ export function useConfig(): AppConfig {
     accountManagementUrl: configCache?.accountManagementUrl || '',
     accountManagementLabel: configCache?.accountManagementLabel || '',
     noThirdPartyTraffic: configCache?.noThirdPartyTraffic ?? false,
+    maskedAddressDomain: configCache?.maskedAddressDomain || '',
     isLoading: !configCache,
     error: null,
   });
