@@ -30,6 +30,7 @@ import {
   isRevokeOnSignOutEnabled,
   storeIdToken,
 } from '@/lib/oauth/end-session';
+import { endBrokerSession, endBrokerSessionsAt } from '@/lib/oauth/broker-session';
 import { cacheAccessToken, noteSignedOut, redeemRefreshToken, refreshTokenServer, storeRenewedTokens } from '@/lib/oauth/slot-renewal';
 import { MAX_ACCOUNT_SLOTS } from '@/lib/account-utils';
 import { rejectCrossOriginRequest } from '@/lib/security/same-origin';
@@ -520,10 +521,12 @@ export async function DELETE(request: NextRequest) {
     if (params.get('provider_only') === 'true') {
       const returnTo = sameSiteReturnUrl(request, params.get('return_to'));
       if (!returnTo) return NextResponse.json({ error: 'Invalid return_to' }, { status: 400 });
+      const serverId = params.get('server_id') || null;
+      await endBrokerSessionsAt(cookieStore, serverId, MAX_ACCOUNT_SLOTS, (slot) => slotServerId(cookieStore, slot), basePath);
       const endSessionUrl = await providerOnlySignOutUrl(
         cookieStore,
         returnTo,
-        params.get('server_id') || null,
+        serverId,
         params.get('last_server_id') || null,
       );
       return NextResponse.json({ ok: true, ...(endSessionUrl && { end_session_url: endSessionUrl }) });
@@ -538,6 +541,7 @@ export async function DELETE(request: NextRequest) {
       const requestedSlot = parseSlot(params.get('end_session_slot'));
       const endSessionSlot = requestedSlot === null ? null : sessionSlotFor(cookieStore, requestedSlot) ?? requestedSlot;
       const slots = Array.from({ length: MAX_ACCOUNT_SLOTS }, (_, i) => i);
+      if (requestedSlot !== null) await Promise.all(slots.map((i) => endBrokerSession(cookieStore, i, basePath)));
       const urls = await Promise.all(
         slots.map((i) => signOutSlot(cookieStore, i, basePath, i === endSessionSlot)),
       );
@@ -549,6 +553,7 @@ export async function DELETE(request: NextRequest) {
     // later sign-in there replaced it) has none to end.
     const slot = getSlot(request);
     const sessionSlot = sessionSlotFor(cookieStore, slot);
+    if (params.get('end_session') === 'true') await endBrokerSession(cookieStore, slot, basePath);
     const endSession = params.get('end_session') === 'true' && (sessionSlot === null || sessionSlot === slot);
     const endSessionUrl = await signOutSlot(cookieStore, slot, basePath, endSession);
     return NextResponse.json({ ok: true, ...(endSessionUrl && { end_session_url: endSessionUrl }) });

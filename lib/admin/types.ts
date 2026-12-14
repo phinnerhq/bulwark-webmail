@@ -488,6 +488,9 @@ export const CONFIG_ENV_MAP: Record<string, { envVar?: string; fileEnvVar?: stri
   // Applies to the global provider only; JMAP_SERVERS entries set their own
   // oauth.endSessionUrl.
   oauthEndSessionUrl: { envVar: 'OAUTH_END_SESSION_URL', type: 'url', defaultValue: '' },
+  // The userinfo claim that holds the id token of the realm behind an identity
+  // broker, so signing out also ends the session there (lib/oauth/broker-session.ts).
+  oauthBrokerIdTokenClaim: { envVar: 'OAUTH_BROKER_ID_TOKEN_CLAIM', type: 'string', defaultValue: '' },
   // Where the provider sends the browser after ending its session. Must be
   // registered with the provider as a post-logout redirect URI. Empty = none
   // is sent and the provider shows its own signed-out page.
